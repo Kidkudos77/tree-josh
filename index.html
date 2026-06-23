@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBZ: Project Kakarot - Narrative Architecture Tool</title>
+    <style>
+        :root {
+            --bg-dark: #0a0b10;
+            --bg-card: #141622;
+            --bg-card-hover: #1c1f30;
+            --text-main: #f0f2f5;
+            --text-muted: #8a90a6;
+            --accent-orange: #ff5500;
+            --accent-blue: #00d2ff;
+            --accent-purple: #b800ff;
+            --accent-green: #00ff66;
+            
+            --path-saiyan: #ffaa00;
+            --path-feral: #ff3333;
+            --path-tyrant: #aa33ff;
+            
+            --border-radius: 8px;
+            --transition-speed: 0.3s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding: 20px;
+            line-height: 1.6;
+            overflow-x: auto;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a1c2e 0%, #0d0f18 100%);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            border-left: 5px solid var(--accent-orange);
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .logo-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-area h1 {
+            font-size: 24px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-main);
+        }
+
+        .logo-area h1 span {
+            color: var(--accent-orange);
+        }
+
+        .badge {
+            background-color: rgba(255, 85, 0, 0.2);
+            color: var(--accent-orange);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 1px solid var(--accent-orange);
+        }
+
+        .project-desc {
+            margin-top: 10px;
+            color: var(--text-muted);
+            font-size: 14px;
+            max-width: 800px;
+        }
+
+        /* View Container Layout */
+        .workspace {
+            display: flex;
+            gap: 40px;
+            position: relative;
+            padding: 20px 0;
+            min-width: 1400px;
+        }
+
+        .column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            z-index: 2;
+        }
+
+        .column-header {
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            padding-bottom: 10px;
+            border-bottom: 2px solid #23273a;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+            background-color: var(--bg-dark);
+            padding-top: 10px;
+            z-index: 10;
+        }
+
+        /* Node Cards */
+        .node-card {
+            background-color: var(--bg-card);
+            border: 1px solid #23273a;
+            border-radius: var(--border-radius);
+            padding: 16px;
+            transition: all var(--transition-speed) ease;
+            position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .node-card:hover {
+            background-color: var(--bg-card-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.4);
+        }
+
+        .origin-card { border-left: 4px solid var(--accent-blue); }
+        .choice-card { border-left: 4px solid var(--text-muted); }
+        .alignment-card { border-left: 4px solid var(--text-muted); }
+        .ending-card { border-left: 4px solid var(--accent-green); }
+
+        /* Pathing Highlight Classes */
+        .node-card.path-saiyan-active { border-left-color: var(--path-saiyan); box-shadow: 0 0 10px rgba(255,170,0,0.3); }
+        .node-card.path-feral-active { border-left-color: var(--path-feral); box-shadow: 0 0 10px rgba(255,51,51,0.3); }
+        .node-card.path-tyrant-active { border-left-color: var(--path-tyrant); box-shadow: 0 0 10px rgba(170,51,255,0.3); }
+
+        .node-title {
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .node-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .node-content {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .node-card:hover .node-content {
+            color: var(--text-main);
+        }
+
+        /* Choice Specific Layouts */
+        .choice-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background-color: #0e1017;
+            padding: 10px;
+            border-radius: var(--border-radius);
+            border: 1px dashed #23273a;
+        }
+
+        .choice-item {
+            background-color: var(--bg-card);
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .choice-item:hover {
+            background-color: #23273a;
+        }
+
+        .choice-item.to-saiyan:hover, .choice-item.to-saiyan.active { border-color: var(--path-saiyan); color: var(--path-saiyan); background: rgba(255,170,0,0.05); }
+        .choice-item.to-feral:hover, .choice-item.to-feral.active { border-color: var(--path-feral); color: var(--path-feral); background: rgba(255,51,51,0.05); }
+        .choice-item.to-tyrant:hover, .choice-item.to-tyrant.active { border-color: var(--path-tyrant); color: var(--path-tyrant); background: rgba(170,51,255,0.05); }
+
+        /* SVG Connection Lines Overlay */
+        .connections-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .connection-line {
+            stroke: #23273a;
+            stroke-width: 2;
+            fill: none;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .connection-line.active-saiyan { stroke: var(--path-saiyan); stroke-width: 3.5; filter: drop-shadow(0px 0px 3px rgba(255,170,0,0.5)); }
+        .connection-line.active-feral { stroke: var(--path-feral); stroke-width: 3.5; filter: drop-shadow(0px 0px 3px rgba(255,51,51,0.5)); }
+        .connection-line.active-tyrant { stroke: var(--path-tyrant); stroke-width: 3.5; filter: drop-shadow(0px 0px 3px rgba(170,51,255,0.5)); }
+
+        .stat-badge {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            background: #23273a;
+            color: var(--text-main);
+        }
+        
+        .saiyan-tag { background: rgba(255,170,0,0.15); color: var(--path-saiyan); }
+        .feral-tag { background: rgba(255,51,51,0.15); color: var(--path-feral); }
+        .tyrant-tag { background: rgba(170,51,255,0.15); color: var(--path-tyrant); }
+
+        /* Instructions Banner */
+        .info-banner {
+            background-color: #111424;
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid rgba(0, 210, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <h1>Dragon Ball Z: <span>Project Kakarot</span></h1>
+            <div class="badge">Story Branching Dashboard</div>
+        </div>
+        <div class="project-desc">
+            Lead Design Map: Exploring system-driven narrative arcs if Kakarot retained his Saiyan programming. Interact with the choices inside each prologue origin to visualize how the state engine paths through game milestones to trigger the final narrative closures.
+        </div>
+    </header>
+
+    <div class="info-banner">
+        <strong>💡 Interactive Guide:</strong> Hover over or click choices inside the cards to map out lines and highlight specific narrative trajectories directly to their final endings.
+    </div>
+
+    <div class="workspace" id="workspace">
+        <!-- SVG Layer for drawing connecting lines -->
+        <svg class="connections-overlay" id="svg-canvas"></svg>
+
+        <!-- COLUMN 1: ORIGINS -->
+        <div class="column">
+            <div class="column-header">1. Prologue Origins</div>
+            
+            <div class="node-card origin-card" id="origin-1" data-origin="1">
+                <div class="node-meta">Cost: 0 Points • Default</div>
+                <div class="node-title">1. The Mountain Feral</div>
+                <div class="node-content">Grandpa Gohan is unable to tame Kakarot. During the full moon, the Great Ape kills Gohan. Kakarot survives alone in Mount Paozu as a feral apex predator.</div>
+            </div>
+
+            <div class="node-card origin-card" id="origin-2" data-origin="2">
+                <div class="node-meta">Cost: 50 Points</div>
+                <div class="node-title">2. Emperor Pilaf's Enforcer</div>
+                <div class="node-content">The Pilaf Gang tracks the pod. Pilaf bribes the highly destructive, feral child with endless feasts to serve as his ultimate weapon for global domination.</div>
+            </div>
+
+            <div class="node-card origin-card" id="origin-3" data-origin="3">
+                <div class="node-meta">Cost: 100 Points</div>
+                <div class="node-title">3. Red Ribbon Vanguard</div>
+                <div class="node-content">The Red Ribbon Army intercepts the pod. Dr. Gero and Commander Red raise Kakarot in a strict, militarized lab as a cybernetic living weapon.</div>
+            </div>
+
+            <div class="node-card origin-card" id="origin-4" data-origin="4">
+                <div class="node-meta">Cost: 150 Points</div>
+                <div class="node-title">4. Crane School Assassin</div>
+                <div class="node-content">Master Shen senses Kakarot's dark energy. Raised alongside Tien and Chiaotzu, Kakarot learns the Dodon Ray and precise, calculated cruelty.</div>
+            </div>
+
+            <div class="node-card origin-card" id="origin-5" data-origin="5">
+                <div class="node-meta">Cost: 200 Points</div>
+                <div class="node-title">5. Turtle School Defector</div>
+                <div class="node-content">Master Roshi attempts to tame him. Kakarot learns martial arts with Krillin, but his programming snaps: he slaughters classmates and steals the secret scrolls.</div>
+            </div>
+
+            <div class="node-card origin-card" id="origin-6" data-origin="6">
+                <div class="node-meta">Cost: 250 Points</div>
+                <div class="node-title">6. Demon Clan Initiate</div>
+                <div class="node-content">Demon King Piccolo is unsealed early. Sensing the alien boy's absolute malice, Piccolo recruits him to systematically eradicate Earth's top martial artists.</div>
+            </div>
+
+            <div class="node-card origin-card" id="origin-7" data-origin="7">
+                <div class="node-meta">Cost: 300 Points</div>
+                <div class="node-title">7. Kami's Failed Experiment</div>
+                <div class="node-content">Kami imprisons Kakarot on the Lookout, trying to suppress his nature with divine energy. The game starts as his Saiyan programming shatters the divine seal.</div>
+            </div>
+        </div>
+
+        <!-- COLUMN 2: PLAYER CHOICES -->
+        <div class="column">
+            <div class="column-header">2. Prologue Node Choices</div>
+            
+            <!-- Choices for Origin 1 -->
+            <div class="choice-group" data-for-origin="1" id="choices-group-1">
+                <div class="choice-item to-feral" id="c1-a" data-target-path="feral">
+                    <strong>Choice A: Raid Human Villages</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">+Infamy, +Malice • Terrorize local towns for survival resources.</div>
+                </div>
+                <div class="choice-item to-saiyan" id="c1-b" data-target-path="saiyan">
+                    <strong>Choice B: Hunt Wilderness Beasts</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">+Ki, +Health • Pure isolate training against massive dinosaurs.</div>
+                </div>
+            </div>
+
+            <!-- Choices for Origin 2 -->
+            <div class="choice-group" data-for-origin="2" id="choices-group-2">
+                <div class="choice-item to-feral" id="c2-a" data-target-path="feral">
+                    <strong>Choice A: Brute Force Muscle</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">+Malice, +Ki • Obliterate Pilaf's enemies and rival factions.</div>
+                </div>
+                <div class="choice-item to-tyrant" id="c2-b" data-target-path="tyrant">
+                    <strong>Choice B: Subvert Authority</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">+Infamy, +Health • Extort towns directly to build a shadow empire.</div>
+                </div>
+            </div>
+
+            <!-- Choices for Origin 3 -->
+            <div class="choice-group" data-for-origin="3" id="choices-group-3">
+                <div class="choice-item to-saiyan" id="c3-a" data-target-path="saiyan">
+                    <strong>Choice A: Cybernetic Protocols</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">++Health, +Ki • Integrate mechanical tech upgrades into physiology.</div>
+                </div>
+                <div class="choice-item to-feral" id="c3-b" data-target-path="feral">
+                    <strong>Choice B: Lead Frontline Purges</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">+Infamy, +Malice • Wipe out entire resistance armies globally.</div>
+                </div>
+            </div>
+
+            <!-- Choices for Origin 4 -->
+            <div class="choice-group" data-for-origin="4" id="choices-group-4">
+                <div class="choice-item to-feral" id="c4-a" data-target-path="feral">
+                    <strong>Choice A: Master Lethal Ki</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">+Ki, +Malice • Focus heavily on perfecting precise fatal energy beams.</div>
+                </div>
+                <div class="choice-item to-saiyan" id="c4-b" data-target-path="saiyan">
+                    <strong>Choice B: Shadow Assassinations</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">+Infamy, +Health • Quietly eliminate corporate and political leaders.</div>
+                </div>
+            </div>
+
+            <!-- Choices for Origin 5 -->
+            <div class="choice-group" data-for-origin="5" id="choices-group-5">
+                <div class="choice-item to-feral" id="c5-a" data-target-path="feral">
+                    <strong>Choice A: Hunt Down Masters</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">++Malice, +Ki • Travel the world to kill off martial arts legends.</div>
+                </div>
+                <div class="choice-item to-tyrant" id="c5-b" data-target-path="tyrant">
+                    <strong>Choice B: Found Dark Dojo Empire</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">+Infamy, +Health • Sell weaponized training to high-paying mercenaries.</div>
+                </div>
+            </div>
+
+            <!-- Choices for Origin 6 -->
+            <div class="choice-group" data-for-origin="6" id="choices-group-6">
+                <div class="choice-item to-feral" id="c6-a" data-target-path="feral">
+                    <strong>Choice A: Exterminate Linages</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">+Malice, +Infamy • Hunt and kill high-level heroes under Piccolo's flag.</div>
+                </div>
+                <div class="choice-item to-saiyan" id="c6-b" data-target-path="saiyan">
+                    <strong>Choice B: Siphon Demonic Ki</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">++Ki, +Health • Drain dead demon spawn reserves to fuel yourself.</div>
+                </div>
+            </div>
+
+            <!-- Choices for Origin 7 -->
+            <div class="choice-group" data-for-origin="7" id="choices-group-7">
+                <div class="choice-item to-feral" id="c7-a" data-target-path="feral">
+                    <strong>Choice A: Sanctuary Rebellion</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">++Malice, +Ki • Turn on Mr. Popo and Kami instantly to destroy Lookout.</div>
+                </div>
+                <div class="choice-item to-tyrant" id="c7-b" data-target-path="tyrant">
+                    <strong>Choice B: Plunder Divine Artifacts</strong>
+                    <div style="margin-top:4px; font-size:11px; color:var(--text-muted);">+Infamy, +Health • Steal Senzu beans and mystical treasures, then flee.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMN 3: MID-GAME ALIGNMENTS -->
+        <div class="column">
+            <div class="column-header">3. Mid-Game Alignments</div>
+            
+            <div class="node-card alignment-card" id="path-saiyan">
+                <div class="node-meta">Stat Requirements</div>
+                <div class="node-title">Path of Saiyan Duty <span class="stat-badge saiyan-tag">High Ki</span></div>
+                <div class="node-content">Prioritizes strategic progression and raw fighting thresholds while adhering to basic vanguard directives. Avoids excessive planetary damage to maximize market value.</div>
+            </div>
+
+            <div class="node-card alignment-card" id="path-feral">
+                <div class="node-meta">Stat Requirements</div>
+                <div class="node-title">Path of Feral Bloodlust <span class="stat-badge feral-tag">Max Malice</span></div>
+                <div class="node-content">Driven entirely by base primal violence and constant Oozaru full-moon rampages, completely fracturing your cognitive capabilities into a brutal predator.</div>
+            </div>
+
+            <div class="node-card alignment-card" id="path-tyrant">
+                <div class="node-meta">Stat Requirements</div>
+                <div class="node-title">Path of Calculated Tyranny <span class="stat-badge tyrant-tag">High Infamy</span></div>
+                <div class="node-content">Focuses heavily on manipulating human technological capital, locking down the Dragon Balls, and managing planetary infrastructure under an iron fist.</div>
+            </div>
+        </div>
+
+        <!-- COLUMN 4: ENDINGS -->
+        <div class="column">
+            <div class="column-header">4. Endgame Closures (Raditz Arrives)</div>
+            
+            <div class="node-card ending-card" id="ending-1">
+                <div class="node-meta">Ending 1</div>
+                <div class="node-title">The Loyal Vanguard</div>
+                <div class="node-content mb" style="margin-bottom:8px;">Kakarot completes his original core mission. He successfully clears out all major Earth obstacles (Roshi, Crane Hermit, Kami) and massacres the populations. When Raditz arrives, Kakarot joins him to serve in the Frieza Force.</div>
+                <div class="stat-badge saiyan-tag" style="display:inline-block;">Unlock: Frieza Force Scouter Origin</div>
+            </div>
+
+            <div class="node-card ending-card" id="ending-2">
+                <div class="node-meta">Ending 2</div>
+                <div class="node-title">The Apex Predator</div>
+                <div class="node-content" style="margin-bottom:8px;">Earth made Kakarot fully wild. When Raditz lands and commands absolute submission to Prince Vegeta, Kakarot executes his own brother on the spot, claiming Earth as his custom sandbox hunting range.</div>
+                <div class="stat-badge feral-tag" style="display:inline-block;">Unlock: Oozaru Bloodline Trait</div>
+            </div>
+
+            <div class="node-card ending-card" id="ending-3">
+                <div class="node-meta">Ending 3</div>
+                <div class="node-title">The God-King of Earth</div>
+                <div class="node-content" style="margin-bottom:8px;">Kakarot optimizes human global assets. He establishes himself as a sovereign planetary deity. When Raditz arrives, Kakarot uses the Dragon Balls to completely neutralize him, breaking ties with the Saiyan remnants.</div>
+                <div class="stat-badge tyrant-tag" style="display:inline-block;">Unlock: RR / Crane Overlord Start</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mapping configurations for line rendering
+        const choiceToPathMap = {
+            'c1-a': { origin: 1, path: 'feral', ending: 2 },
+            'c1-b': { origin: 1, path: 'saiyan', ending: 1 },
+            'c2-a': { origin: 2, path: 'feral', ending: 2 },
+            'c2-b': { origin: 2, path: 'tyrant', ending: 3 },
+            'c3-a': { origin: 3, path: 'saiyan', ending: 1 },
+            'c3-b': { origin: 3, path: 'feral', ending: 2 },
+            'c4-a': { origin: 4, path: 'feral', ending: 2 },
+            'c4-b': { origin: 4, path: 'saiyan', ending: 1 },
+            'c5-a': { origin: 5, path: 'feral', ending: 2 },
+            'c5-b': { origin: 5, path: 'tyrant', ending: 3 },
+            'c6-a': { origin: 6, path: 'feral', ending: 2 },
+            'c6-b': { origin: 6, path: 'saiyan', ending: 1 },
+            'c7-a': { origin: 7, path: 'feral', ending: 2 },
+            'c7-b': { origin: 7, path: 'tyrant', ending: 3 }
+        };
+
+        const svg = document.getElementById('svg-canvas');
+        const workspace = document.getElementById('workspace');
+
+        function drawLines() {
+            svg.innerHTML = ''; // Clear previous lines
+            const workspaceRect = workspace.getBoundingClientRect();
+            svg.setAttribute('width', workspaceRect.width);
+            svg.setAttribute('height', workspaceRect.height);
+
+            // Iterate over each choice item to build connection maps
+            document.querySelectorAll('.choice-item').bind = Object.keys(choiceToPathMap).forEach(choiceId => {
+                const choiceEl = document.getElementById(choiceId);
+                if (!choiceEl) return;
+
+                const mapping = choiceToPathMap[choiceId];
+                const originEl = document.getElementById(`origin-${mapping.origin}`);
+                const pathEl = document.getElementById(`path-${mapping.path}`);
+                const endingEl = document.getElementById(`ending-${mapping.ending}`);
+
+                if (!originEl || !pathEl || !endingEl) return;
+
+                // Coordinations relative to Workspace Container
+                const rOrig = originEl.getBoundingClientRect();
+                const rChoi = choiceEl.getBoundingClientRect();
+                const rPath = pathEl.getBoundingClientRect();
+                const rEnd  = endingEl.getBoundingClientRect();
+
+                // Point coordinates
+                const p1 = { x: rOrig.right - workspaceRect.left, y: (rOrig.top + rOrig.bottom)/2 - workspaceRect.top };
+                const p2 = { x: rChoi.left - workspaceRect.left, y: (rChoi.top + rChoi.bottom)/2 - workspaceRect.top };
+                const p3 = { x: rChoi.right - workspaceRect.left, y: (rChoi.top + rChoi.bottom)/2 - workspaceRect.top };
+                const p4 = { x: rPath.left - workspaceRect.left, y: (rPath.top + rPath.bottom)/2 - workspaceRect.top };
+                const p5 = { x: rPath.right - workspaceRect.left, y: (rPath.top + rPath.bottom)/2 - workspaceRect.top };
+                const p6 = { x: rEnd.left - workspaceRect.left, y: (rEnd.top + rEnd.bottom)/2 - workspaceRect.top };
+
+                // Create SVG bezier paths
+                createSvgPath(p1, p2, choiceEl, mapping.path, 'pre');
+                createSvgPath(p3, p4, choiceEl, mapping.path, 'mid');
+                createSvgPath(p5, p6, choiceEl, mapping.path, 'post');
+            });
+        }
+
+        function createSvgPath(start, end, triggerElement, pathType, stage) {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const controlOffset = Math.abs(end.x - start.x) / 2;
+            
+            // Cubic bezier layout string
+            const dStr = `M ${start.x} ${start.y} C ${start.x + controlOffset} ${start.y}, ${end.x - controlOffset} ${end.y}, ${end.x} ${end.y}`;
+            path.setAttribute('d', dStr);
+            path.setAttribute('class', 'connection-line');
+            path.setAttribute('data-trigger', triggerElement.id);
+            path.setAttribute('data-path-type', pathType);
+            
+            svg.appendChild(path);
+        }
+
+        // Add Interactivity Events
+        document.querySelectorAll('.choice-item').forEach(item => {
+            item.addEventListener('mouseenter', (e) => {
+                const choiceId = e.currentTarget.id;
+                const mapping = choiceToPathMap[choiceId];
+                
+                // Activate items
+                e.currentTarget.classList.add('active');
+                document.getElementById(`origin-${mapping.origin}`).classList.add(`path-${mapping.path}-active`);
+                document.getElementById(`path-${mapping.path}`).classList.add(`path-${mapping.path}-active`);
+                document.getElementById(`ending-${mapping.ending}`).classList.add(`path-${mapping.path}-active`);
+
+                // Highlight corresponding paths
+                document.querySelectorAll(`[data-trigger="${choiceId}"]`).forEach(path => {
+                    path.classList.add(`active-${mapping.path}`);
+                });
+            });
+
+            item.addEventListener('mouseleave', (e) => {
+                const choiceId = e.currentTarget.id;
+                const mapping = choiceToPathMap[choiceId];
+
+                // Deactivate items
+                e.currentTarget.classList.remove('active');
+                document.getElementById(`origin-${mapping.origin}`).classList.remove(`path-${mapping.path}-active`);
+                document.getElementById(`path-${mapping.path}`).classList.remove(`path-${mapping.path}-active`);
+                document.getElementById(`ending-${mapping.ending}`).classList.remove(`path-${mapping.path}-active`);
+
+                document.querySelectorAll(`[data-trigger="${choiceId}"]`).forEach(path => {
+                    path.classList.remove(`active-${mapping.path}`);
+                });
+            });
+        });
+
+        // Initialize and listen to screen changes
+        window.addEventListener('load', drawLines);
+        window.addEventListener('resize', drawLines);
+    </script>
+</body>
+</html>
